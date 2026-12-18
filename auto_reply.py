@@ -1,11 +1,10 @@
+import time
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-import time
 
-# Подключение к уже запущенному Chrome с remote debugging
 chrome_options = Options()
 chrome_options.debugger_address = "127.0.0.1:9222"
 driver = webdriver.Chrome(options=chrome_options)
@@ -21,7 +20,6 @@ answers = [
 print("Начинаем обработку отзывов...")
 
 try:
-    # Ждём появления всех текстовых полей ответа (textarea)
     textareas = wait.until(EC.presence_of_all_elements_located((By.XPATH, '//review-reply//textarea')))
     print(f"Обнаружено отзывов для ответа: {len(textareas)}")
 
@@ -32,22 +30,19 @@ try:
 
             textarea.clear()
             textarea.send_keys(answers[i % len(answers)])
-            time.sleep(1.2)  # Ждём появления кнопки
-
-            # Находим блок review-reply, родитель textarea
-            review_reply = textarea.find_element(By.XPATH, './ancestor::review-reply')
-
-            # Ждём кнопку Publish reply внутри review-reply и кликаем
-            publish_btn = WebDriverWait(review_reply, 4).until(
-                EC.element_to_be_clickable((
-                    By.XPATH,
-                    './/console-button-set/div/material-button/button'
-                ))
-            )
-            driver.execute_script("arguments[0].click();", publish_btn)
-
-            print(f"[{i+1}] ✅ Ответ отправлен.")
             time.sleep(1.2)
+
+            review_reply = textarea.find_element(By.XPATH, './ancestor::review-reply')
+            publish_btn = WebDriverWait(review_reply, 10).until(
+                EC.element_to_be_clickable((By.XPATH, ".//button[normalize-space()='Publish reply']"))
+            )
+
+            driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", publish_btn)
+            time.sleep(0.5)
+
+            publish_btn.click()
+            print(f"[{i+1}] 🖱️ Нажата кнопка Publish reply.")
+            time.sleep(2)
 
         except Exception as e:
             print(f"[{i+1}] ❌ Ошибка при ответе: {e}")
@@ -58,4 +53,3 @@ except Exception as e:
 
 finally:
     print("🏁 Работа завершена.")
-
